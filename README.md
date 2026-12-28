@@ -86,6 +86,16 @@ Cell Tide is free and open source. Download the [game as a zip](https://github.c
 
 To play alone, double-click `Start-Game.bat` on Windows or run `./start-game.sh` on macOS/Linux: it starts the server and the client and opens the [species lab](http://localhost:8081/) in your browser. The camera starts on your cells, short cards on the map walk you through the first game, and a native hunting species soon arrives as an opponent. For multiplayer, the host runs `Start-Server.bat` or `./start-game.sh server` ([world observatory](http://localhost:8080/)) and every player runs `Start-Client.bat` or `./start-game.sh client`. To join another host, enter its WebSocket address under "连接与资料" in the species lab.
 
+**Install with pip or npm:**
+
+```bash
+pip install celltide      # or: npm install -g celltide
+celltide server           # host a world
+celltide client           # join it; your browser opens
+```
+
+Both need Python 3.10+; the npm package keeps its own Python environment in `~/.celltide`, made on the first run. Ports are set in files that the first run writes in the current folder: `server-port` (game, 8765) and `web-port` (observatory, 8080) in `server.properties`, and `web-port` (player page, 8081) in `client.properties`.
+
 **Hosting on a Linux server:**
 
 ```bash

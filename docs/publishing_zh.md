@@ -1,6 +1,6 @@
 # Cell Tide 发布说明
 
-项目当前构建为一个 Python 分发包，包含服务器、客户端、内置规则与网页界面。`celltide` 是暂定的 PyPI 名称，首次上传前请在 PyPI 核实该名称是否可用、是否已有其他项目，以及你是否有发布权限。版本当前为 `0.3.1`。项目以 GPL-3.0-or-later 开源（见根目录 `LICENSE`）。玩家下载的主要渠道是 GitHub Releases，见下一节；PyPI 是给开发者的可选渠道。
+项目当前构建为一个 Python 分发包和一个 npm 包，包含服务器、客户端、内置规则与网页界面。`celltide` 是暂定的 PyPI 名称，首次上传前请在 PyPI 核实该名称是否可用、是否已有其他项目，以及你是否有发布权限。版本当前为 `0.3.1`。项目以 GPL-3.0-or-later 开源（见根目录 `LICENSE`）。玩家下载的主要渠道是 GitHub Releases，见下一节；PyPI 是给开发者的可选渠道。
 
 ## 发布到 GitHub Releases（给玩家下载）
 
@@ -25,16 +25,29 @@ python -m twine check dist/celltide-0.3.1-py3-none-any.whl dist/celltide-0.3.1.t
 
 确认目录中仅有本次版本的文件，不要把旧版本的构建产物一并上传。构建包括 `.whl` 和 `.tar.gz`。可在已有 NumPy、websockets 的环境运行 `python tests/packaging_test.py dist/celltide-0.3.1-py3-none-any.whl`；测试会在临时环境中安装并启动真实服务端与客户端。
 
+## npm 包
+
+根目录的 `package.json` 和 `bin/` 是 npm 包：里面带着游戏的 Python 源码，`celltide` 命令第一次运行时在 `~/.celltide` 建 Python 环境并安装 `requirements.txt`。版本号要和 `celltide/__init__.py` 一致（`tests/npm_launcher_test.js` 会检查）。
+
+```bash
+python tests/npm_package_test.py   # 打包、装到临时目录并实际开一局（需要联网下载依赖）
+npm pack --dry-run                 # 看看会发布哪些文件
+npm login
+npm publish
+```
+
+`npm publish` 直接打包当前文件夹里 `package.json` 的 `files` 列出的目录，包括没有提交的文件，所以请在干净的检出上发布。同一个版本号只能发布一次。
+
 ## 安装本地构建
 
 ```bash
 python -m pip install dist/celltide-0.3.1-py3-none-any.whl
-celltide-server --host 127.0.0.1
+celltide server --host 127.0.0.1
 # 另开一个终端
-celltide-client
+celltide client
 ```
 
-如果系统提示找不到 `celltide-server`，使用 `python -m celltide server --host 127.0.0.1` 和 `python -m celltide client`。切勿在终端之间切换到不同的 Python 环境。
+如果系统提示找不到 `celltide`，使用 `python -m celltide server --host 127.0.0.1` 和 `python -m celltide client`。切勿在终端之间切换到不同的 Python 环境。
 
 ## 上传
 

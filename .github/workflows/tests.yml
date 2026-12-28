@@ -30,7 +30,7 @@ jobs:
         run: |
           failed=""
           for t in tests/*_test.py; do
-            [ "$(basename "$t")" = packaging_test.py ] && continue
+            case "$(basename "$t")" in packaging_test.py|npm_package_test.py) continue ;; esac
             echo "::group::$t"
             timeout 900 python "$t" || failed="$failed $t"
             echo "::endgroup::"
@@ -42,3 +42,4 @@ jobs:
         run: |
           python -m pip wheel . --no-deps --no-build-isolation -w wheel
           python tests/packaging_test.py wheel/*.whl
+          python tests/npm_package_test.py
