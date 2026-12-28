@@ -2,6 +2,10 @@
   "name": "celltide-desktop",
   "version": "0.3.1",
   "private": true,
+  "description": "Cell Tide desktop client",
+  "author": "angushushu <angushushu@outlook.com>",
+  "homepage": "https://github.com/angushushu/celltide",
+  "license": "GPL-3.0-or-later",
   "main": "main.cjs",
   "scripts": {
     "start": "electron ."

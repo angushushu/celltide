@@ -127,6 +127,7 @@ macOS/Linux 使用 `venv/bin/python`。更多配置和启动方式见[完整说�
 
 | 内容 | 指南 |
 | :--- | :--- |
+| 入门与进阶 | [完整游玩教程](docs/TUTORIAL_zh.md) |
 | 物种与本地智能体 | [物种流程图](docs/SPECIES_FLOW_zh.md) · [物种编程指南](docs/automaton_zh.md) · [HTTP 智能体示例](examples/local_agent_service.py) · [会学习的物种](examples/deep_active_inference/README_zh.md) |
 | Cell、Entity 与 Unity | [多尺度接口](docs/MULTISCALE.md) |
 | 服主与玩法 | [地图、速度、出生、计分板、公屏与连接形态](docs/GAMEPLAY_zh.md) · [实时指挥：圈选、流程图宏、代码宏与游戏模式](docs/COMMAND_zh.md) · [性能与流量](docs/PERFORMANCE_zh.md) |

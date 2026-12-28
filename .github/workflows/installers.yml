@@ -26,19 +26,17 @@ jobs:
           - runner: windows-2025
             arch: x64
             target: win
-            extension: exe
           - runner: macos-15
             arch: arm64
             target: mac
-            extension: dmg
           - runner: macos-15-intel
             arch: x64
             target: mac
-            extension: dmg
+          # Ubuntu 22.04 keeps the bundled Python on an old glibc, so the
+          # AppImage and .deb also run on older distributions.
           - runner: ubuntu-22.04
             arch: x64
             target: linux
-            extension: AppImage
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -68,7 +66,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: CellTide-${{ matrix.target }}-${{ matrix.arch }}
-          path: desktop/release/*.${{ matrix.extension }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.AppImage
+            desktop/release/*.deb
           if-no-files-found: error
 
   android:
