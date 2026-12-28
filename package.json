@@ -1,0 +1,25 @@
+{
+  "name": "celltide",
+  "version": "0.3.1",
+  "description": "A multiplayer cellular automata game with local programmable species",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/angushushu/celltide",
+  "repository": {"type": "git", "url": "git+https://github.com/angushushu/celltide.git"},
+  "bugs": "https://github.com/angushushu/celltide/issues",
+  "keywords": ["game", "cellular-automata", "multiplayer", "artificial-life", "programming-game"],
+  "bin": {"celltide": "bin/celltide.js"},
+  "engines": {"node": ">=18"},
+  "files": [
+    "bin/",
+    "celltide/",
+    "client/",
+    "server/",
+    "shared/",
+    "species/",
+    "examples/",
+    "requirements.txt",
+    "pyproject.toml",
+    "!**/__pycache__",
+    "!**/*.pyc"
+  ]
+}

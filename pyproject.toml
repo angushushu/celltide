@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "celltide"
 version = "0.3.1"
 description = "A multiplayer cellular automata game with local programmable species"
-readme = "README.md"
+readme = "docs/pypi_readme.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
@@ -18,13 +18,18 @@ classifiers = [
   "Topic :: Games/Entertainment :: Simulation",
 ]
 
+[project.urls]
+Homepage = "https://github.com/angushushu/celltide"
+Issues = "https://github.com/angushushu/celltide/issues"
+
 [project.scripts]
 celltide = "celltide.__main__:main"
-celltide-server = "celltide.server.main:main"
-celltide-client = "celltide.client.main:main"
+celltide-server = "celltide.__main__:server"
+celltide-client = "celltide.__main__:client"
 
 [tool.setuptools]
-packages = ["celltide", "celltide.client", "celltide.server", "celltide.server.worlds", "celltide.shared", "celltide.species", "celltide.examples"]
+packages = ["celltide", "celltide.client", "celltide.server", "celltide.server.worlds", "celltide.shared", "celltide.species", "celltide.examples",
+            "celltide.examples.active_inference", "celltide.examples.deep_active_inference", "celltide.examples.rl_species"]
 include-package-data = true
 
 [tool.setuptools.package-dir]
@@ -40,3 +45,4 @@ include-package-data = true
 "celltide.client" = ["*.html"]
 "celltide.server" = ["*.html"]
 "celltide.shared" = ["*.js", "*.css", "*.json", "schemas/*.json", "fixtures/*.json"]
+"celltide.examples" = ["*/*.npz", "*/*.md"]

@@ -74,7 +74,7 @@ python -m venv venv
 .\venv\Scripts\python.exe -m client.main
 ```
 
-On macOS or Linux, use `venv/bin/python` instead. For an installed local package, the entry points are `celltide-server` and `celltide-client`, or `python -m celltide server` and `python -m celltide client`. **PyPI installation is planned; do not assume the package is published.**
+On macOS or Linux, use `venv/bin/python` instead. Installed with `pip install celltide` or `npm install -g celltide`, the commands are `celltide server` and `celltide client` (or `python -m celltide ...`). They read `server.properties` and `client.properties` in the current folder, creating them on the first run; `celltide client` also opens the player page (`--no-browser` to skip).
 
 > **Network and code safety:** The prototype does not provide authentication or encrypted transport. Use it on a trusted network; bind the server to `127.0.0.1` for local-only play. Player and world rules are Python code and are not security sandboxes—run only code you trust.
 

@@ -4,6 +4,7 @@
 
 - **大地图的网络流量约为以前的百分之一**：512×512 的世界从每秒约 300 KB 降到约 2 KB，进入世界时的下载从约 1.2 MB 降到约 60 KB。规则和物种程序得到的数据不变（[做法和测量](https://github.com/angushushu/celltide/blob/main/docs/PERFORMANCE_zh.md#网络流量)）。
 - **刚进入时不再因为网络慢而灭绝**：第一次交回决定之前最多等 30 秒，之后仍是连续 3 刻没有交回才判定掉线。
+- **可以用 pip 或 npm 安装**：`pip install celltide` 或 `npm install -g celltide`，然后 `celltide server`、`celltide client`。端口等设置写在当前目录的 `server.properties` 和 `client.properties` 里。
 - **Linux 服务器一条命令开服**：`git clone` 后运行 `./start-server.sh`，它会装依赖、注册开机自启的服务并启动。
 
 新旧版本可以互相连接。**服务器和客户端都更新后**流量才会减少；只更新服务器，也能解决刚进入就灭绝的问题。

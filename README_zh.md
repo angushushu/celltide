@@ -86,6 +86,16 @@ Cell Tide 是免费的开源游戏。下载[游戏压缩包](https://github.com/
 
 想一个人先玩，Windows 双击 `Start-Game.bat`，macOS / Linux 运行 `./start-game.sh`：它会启动服务端和客户端，并在浏览器里打开[物种实验室](http://localhost:8081/)。镜头会对准你的细胞，地图上的卡片带你走完第一局；开局不久会来一群“原住民”作对手。多人游戏时，服主运行 `Start-Server.bat` 或 `./start-game.sh server`（[世界观察台](http://localhost:8080/)），每位玩家运行 `Start-Client.bat` 或 `./start-game.sh client`。加入其他服务器时，在物种实验室右上角的“连接与资料”里输入其 WebSocket 地址。
 
+**用 pip 或 npm 安装：**
+
+```bash
+pip install celltide      # 或者 npm install -g celltide
+celltide server           # 开服
+celltide client           # 加入，浏览器自动打开
+```
+
+两种方式都需要 Python 3.10 以上；npm 版第一次运行时会在 `~/.celltide` 里单独装好依赖。端口写在当前目录的设置文件里（第一次运行自动生成）：`server.properties` 的 `server-port`（游戏端口，默认 8765）和 `web-port`（观察页面，默认 8080），`client.properties` 的 `web-port`（玩家页面，默认 8081）。
+
 **在 Linux 服务器上开服：**
 
 ```bash

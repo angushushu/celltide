@@ -38,6 +38,41 @@ def wait_json(url, condition=lambda _: True, timeout=12):
     raise AssertionError(f'no expected response from {url}')
 
 
+def terminate(process):
+    process.terminate()
+    process.wait(timeout=10)
+
+
+def play_with_settings_files(command, folder, env, stop, ports):
+    """`celltide server` and `celltide client` with nothing but the files they keep in the current folder."""
+    game, web, page = ports
+    (folder / 'server.properties').write_text(
+        f'server-ip=127.0.0.1\nserver-port={game}\nweb-port={web}\nworld-size=64\ngame-speed=fast\n', encoding='utf-8')
+    (folder / 'client.properties').write_text(
+        f'server=ws://127.0.0.1:{game}\nweb-port={page}\nname=installed\n', encoding='utf-8')
+    group = {} if os.name == 'nt' else {'start_new_session': True}
+    log = open(folder / 'run.log', 'w+', encoding='utf-8', errors='replace')
+    processes = []
+    try:
+        for role, extra in (('server', []), ('client', ['--no-browser'])):
+            processes.append(subprocess.Popen([*command, role, *extra], cwd=folder, env=env, stdout=log,
+                                              stderr=subprocess.STDOUT, **group))
+            if role == 'server':
+                wait_json(f'http://127.0.0.1:{web}/api/players', lambda s: s.get('world_ready'), 60)
+        state = wait_json(f'http://127.0.0.1:{page}/api/state',
+                          lambda s: s.get('connected') and s.get('last_sense_tick', -1) >= 3, 60)
+        assert not state.get('last_exec_error'), state.get('last_exec_error')
+    except Exception:
+        log.flush()
+        log.seek(0)
+        print(log.read())
+        raise
+    finally:
+        for process in reversed(processes):
+            stop(process)
+        log.close()
+
+
 def main():
     wheel = Path(sys.argv[1]).resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix='celltide-installed-', dir=os.environ.get('CELLTIDE_TEST_TEMP'), ignore_cleanup_errors=True) as directory:
@@ -60,7 +95,10 @@ def main():
             "root=files('celltide.shared'); "
             "assert json.loads(root.joinpath('contract-v1.json').read_text(encoding='utf8'))==describe_contract(); "
             "assert root.joinpath('schemas/transport-v2.schema.json').is_file(); "
-            "assert root.joinpath('fixtures/observation-v2.json').is_file()"], cwd=root, env=env, check=True)
+            "assert root.joinpath('fixtures/observation-v2.json').is_file(); "
+            "examples=files('celltide.examples'); "
+            "assert all(examples.joinpath(n).is_file() for n in ('rl_species/weights.npz', "
+            "'active_inference/model.npz', 'deep_active_inference/networks.npz'))"], cwd=root, env=env, check=True)
         registry = json.loads(subprocess.check_output([str(py), '-m', 'celltide', 'contract'], cwd=root, env=env))
         assert registry['contract_version'] == '1.0.0-rc.1'
         for role in ('server', 'client'):
@@ -69,6 +107,13 @@ def main():
         client_exe = scripts / ('celltide-client.exe' if os.name == 'nt' else 'celltide-client')
         subprocess.run([str(server_exe), "--help"], cwd=root, env=env, capture_output=True, check=True)
         subprocess.run([str(client_exe), "--help"], cwd=root, env=env, capture_output=True, check=True)
+        # The first run writes the settings file in the folder the command is run from.
+        fresh = root / 'fresh'
+        fresh.mkdir()
+        command = [str(scripts / ('celltide.exe' if os.name == 'nt' else 'celltide'))]
+        subprocess.run([*command, 'server', '--check-config'], cwd=fresh, env=env, check=True, capture_output=True)
+        assert (fresh / 'server.properties').is_file()
+        play_with_settings_files(command, fresh, env, terminate, ports=(19870, 19871, 19872))
         server_log = open(root / "server.log", "w+", encoding="utf8")
         client_log = open(root / "client.log", "w+", encoding="utf8")
         server = subprocess.Popen([str(py), '-m', 'celltide', 'server', '--host', '127.0.0.1', '--port', '18965', '--http-port', '18966', '--tick-ms', '600', '--world-preset', 'lush'], cwd=root, env=env, stdout=server_log, stderr=subprocess.STDOUT)
@@ -76,7 +121,7 @@ def main():
         try:
             wait_json('http://127.0.0.1:18966/api/players', lambda s: s.get('world_ready'))
             assert json.loads(request('http://127.0.0.1:18966/api/contract')) == registry
-            client = subprocess.Popen([str(py), '-m', 'celltide', 'client', '--server', 'ws://127.0.0.1:18965', '--http-port', '18967'], cwd=root, env=env, stdout=client_log, stderr=subprocess.STDOUT)
+            client = subprocess.Popen([str(py), '-m', 'celltide', 'client', '--server', 'ws://127.0.0.1:18965', '--http-port', '18967', '--no-browser'], cwd=root, env=env, stdout=client_log, stderr=subprocess.STDOUT)
             state = wait_json('http://127.0.0.1:18967/api/state', lambda s: s.get('connected') and s.get('last_sense_tick', -1) >= 0 and s.get('visual_seq', 0) > 0 and s.get('chat_available'))
             assert json.loads(request('http://127.0.0.1:18967/api/contract')) == registry
             assert json.loads(request('http://127.0.0.1:18967/api/protocol-schema'))['$schema'].endswith('/2020-12/schema')
