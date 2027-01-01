@@ -13,8 +13,10 @@ from .shared.output import print_any_text
 
 USAGE = """Cell Tide {version}
 
+  celltide game       单人游玩：本机开一个世界并打开玩家页面（Ctrl+C 同时退出）
   celltide server     开一个世界（设置在当前目录的 server.properties）
   celltide client     加入世界并打开玩家页面（设置在当前目录的 client.properties）
+  celltide service    Linux 服务器：注册开机自启服务（service install | status | logs | port ……）
   celltide contract   打印公开接口（--schema 输出 JSON Schema）
 
 端口写在设置文件里：
@@ -48,6 +50,30 @@ def run(role: str, given: list[str]) -> None:
     start()
 
 
+def game(given: list[str]) -> None:
+    """Play alone: a local world in a child process, then the client; both stop together."""
+    import subprocess
+    import time
+
+    print("[celltide] starting the world in the background ...", flush=True)
+    world = subprocess.Popen([sys.executable, "-m", "celltide", "server"])
+    try:
+        time.sleep(2)
+        if world.poll() is not None:
+            raise SystemExit(f"[celltide] the server stopped at once (exit {world.returncode}).")
+        print("[celltide] starting the client; the species lab opens in your browser. Ctrl+C stops both.", flush=True)
+        run("client", given)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if world.poll() is None:
+            world.terminate()
+            try:
+                world.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                world.kill()
+
+
 def server() -> None:
     run("server", sys.argv[1:])
 
@@ -68,10 +94,15 @@ def main() -> None:
         import json
         from .shared.contract import describe_contract, protocol_schema
         print(json.dumps(protocol_schema() if "--schema" in rest else describe_contract(), ensure_ascii=False, indent=2))
+    elif role in ("game", "play"):
+        game(rest)
+    elif role == "service":
+        from .service import main as manage
+        manage(rest)
     elif role in ("server", "client"):
         run(role, rest)
     else:
-        raise SystemExit(f"Unknown command: {role}. Use server, client or contract.")
+        raise SystemExit(f"Unknown command: {role}. Use game, server, client, service or contract.")
 
 
 if __name__ == "__main__":

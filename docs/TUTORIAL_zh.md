@@ -28,7 +28,7 @@
    - 物种程序或本地 AI 服务暂时超时/重启时，客户端会代交空行动，物种原地待命但**不会掉线死亡**，服务恢复后自动继续。
    - 修复了本地 HTTP 服务在 conda 等环境中每次请求重复加载 SSL 证书导致耗时超标的问题。
 3. **计算与渲染全面提速**：感知表按列延迟构造与位运算、连通块整表合并、动物视野向量化、WebGL 2 分块增量重绘；默认世界服务端耗时降约 40%，客户端物种决策提速约 5 倍，且规则结果逐位不变。
-4. **Linux 一键开服**：克隆仓库后运行 `./start-server.sh`，自动安装依赖、注册 systemd 开机自启并启动服务。
+4. **Linux 一键开服**：克隆仓库后运行 `./start-game.sh service install`（pip / npm 安装的用 `celltide service install`），自动安装依赖、注册 systemd 开机自启并启动服务。
 5. **三大纯 NumPy 自学习 AI 物种**：内置**强化学习（RL）**、**主动推理**与**深度主动推理**三个物种，每个个体都拥有独立的跨回合记忆或栖息地信念，开箱即可直接上场对战，也可以自己重新训练。
 6. **pip / npm 一行安装**：`pip install celltide` 或 `npm install -g celltide`，之后用 `celltide server` 开服、`celltide client` 加入（自动打开浏览器）。端口等设置写在当前目录的 `server.properties` / `client.properties` 里，第一次运行自动生成。安装包里也补上了三个 AI 示例物种和它们的权重。
 
@@ -44,12 +44,12 @@
 ### 2. 单人快速体验
 
 **方式一：下载压缩包或克隆仓库**
-- **Windows**：双击 `Start-Game.bat`
-- **macOS / Linux**：在终端运行 `./start-game.sh`
+- **推荐（pip / npm 安装后）**：运行 `celltide game`
+- 源码包旧入口：Windows 双击 `Start-Game.bat`，macOS / Linux 运行 `./start-game.sh`（功能相同）
 
 启动后会自动拉起服务端与客户端，并在浏览器中打开 **物种实验室**（`http://localhost:8081/`）。
 
-> 也可以分别启动服务端（`Start-Server.bat` / `./start-game.sh server`，观察台 `http://localhost:8080/`）和客户端（`Start-Client.bat` / `./start-game.sh client`），顺序不限，客户端会自动等待服务器就绪。
+> 也可以分别启动服务端（`celltide server`，观察台 `http://localhost:8080/`）和客户端（`celltide client`），顺序不限，客户端会自动等待服务器就绪。
 
 **方式二：用 pip 或 npm 安装（不需要下载源码）**
 
@@ -235,7 +235,7 @@ def decide_cell(cell):
 - **进阶多尺度**：除单细胞外，还支持个体级（Entity）、全局协调（Unity）及高性能批量 `decide(...)`，详见 [多尺度接口](MULTISCALE.md)。
 
 ### 2. 深潜世界（`deep-dive`）攻略
-Windows 双击 `Start-Server-DeepDive.bat`，或在 `server.properties` 设置 `world-preset=deep-dive` 即可体验：
+运行 `celltide server --world-preset deep-dive`，或在 `server.properties` 设置 `world-preset=deep-dive` 即可体验：
 - **战争迷雾与边界感知**：细胞只能通过身体**边界（`cell.role == "boundary"`）**感知外部，**内部细胞（`"interior"`）**看不到外界也不能直接进食，但代谢更低且免疫外部直接攻击，需要靠边界同伴通过 `cell.transfer` 输血。
 - **主动扩视野**：调用 `cell.extend_sense(r)` 可消耗能量在下一刻看到半径 `r` 的区域。
 - **移动肥沃区**：食物集中在绕地图移动的隐形肥沃区，建议载入「编程 IDE」中的 `blob`、`sensing_forager`、`stalker` 等示例物种学习思路。
@@ -291,22 +291,22 @@ venv/bin/python -m celltide.examples.deep_active_inference.train learn --fresh -
 ![世界观察台：全景地图、计分板和世界设置](images/observatory.webp)
 
 ### 1. 局域网开服与加入
-1. 服主运行 `Start-Server.bat`（或 `./start-game.sh server`），打开 `http://localhost:8080/` 即可通过世界观察台实时观战和准备下一局。
+1. 服主运行 `celltide server`（zip 里用 `Start-Game.bat server` / `./start-game.sh server`），打开 `http://localhost:8080/` 即可通过世界观察台实时观战和准备下一局。
 2. 其他玩家运行客户端，在右上角 **连接与资料** 断开默认的 `localhost` 连接，填入 `ws://服主局域网IP:8765` 并点击「连接」（或写入 `client.properties` 的 `server=` 行实现下次自动连接）。
 3. 确保服主防火墙放行 **TCP 8765**。
 
 ### 2. Linux 云服务器一键开服（0.3.1+）
 ```bash
 git clone https://github.com/angushushu/celltide.git && cd celltide
-./start-server.sh
+./start-game.sh service
 ```
 - 首次运行会自动装好 Python 依赖、尝试放行端口、注册 systemd 开机自启服务并启动，最后直接打印玩家需要填写的服务器地址（无 systemd 环境则在前台运行）。
 - **常用管理命令**：
-  - `./start-server.sh status`：查看运行状态
-  - `./start-server.sh logs`：查看实时日志
-  - `./start-server.sh port 25565`：修改游戏端口
-  - `./start-server.sh help`：查看全部子命令
-- **更新服务器**：执行 `git pull && ./start-server.sh`。
+  - `./start-game.sh service status`：查看运行状态
+  - `./start-game.sh service logs`：查看实时日志
+  - `./start-game.sh service port 25565`：修改游戏端口
+  - `./start-game.sh service help`：查看全部子命令
+- **更新服务器**：执行 `git pull && ./start-game.sh service`。
 - 云服务器需在控制台**安全组**中放行对应 TCP 端口（默认 `8765`）。
 
 ### 3. 常用 `server.properties` 配置参考
@@ -322,7 +322,7 @@ git clone https://github.com/angushushu/celltide.git && cd celltide
 | `world-preset` | `balanced` | 均衡 `balanced`、丰饶 `lush`、挑战 `challenging`、深潜 `deep-dive` 等 |
 | `world-rules` | 空 | 指定自定义 Python 世界规则文件（详见 [世界规则](world_rules_zh.md)） |
 
-> 修改完配置后，可运行 `Start-Server.bat --check-config`（pip / npm 安装的用 `celltide server --check-config`）检查设置是否生效。
+> 修改完配置后，可运行 `celltide server --check-config`（zip 里用 `Start-Game.bat server --check-config`）检查设置是否生效。
 
 ---
 

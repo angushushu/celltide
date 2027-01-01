@@ -14,7 +14,7 @@
 python -m celltide server --world-rules my_world.py
 ```
 
-也可以写在 `server.properties` 里（双击 Start-Server.bat 时使用；路径相对于设置文件所在的目录）：
+也可以写在 `server.properties` 里（用 celltide server 启动时使用；路径相对于设置文件所在的目录）：
 
 ```properties
 world-rules=my_world.py

@@ -52,7 +52,7 @@ The **server owns the world** and validates every proposed action. Player rules 
 
 ### Windows: start from source
 
-To play alone, double-click **`Start-Game.bat`**: it starts the server in its own window, then the client, and opens the species lab in your browser. For multiplayer, the host double-clicks **`Start-Server.bat`** and every player **`Start-Client.bat`**, in any order: the client keeps trying the configured server until it is up. The startup scripts use `server.properties` and `client.properties` respectively. The scripts under `server/` and `client/` can also start the applications from source. On a Linux server, `./start-server.sh` installs the server as a service and starts it.
+To play alone, run **`celltide game`** (or double-click **`Start-Game.bat`** in the zip): it starts the server, then the client, and opens the species lab in your browser. For multiplayer, the host runs **`celltide server`** and every player **`celltide client`**, in any order: the client keeps trying the configured server until it is up. They use `server.properties` and `client.properties` respectively. `Start-Game.bat` and `start-game.sh` in the zip set up a venv and pass their arguments on to `celltide`. On a Linux server, `celltide service` installs the server as a service and starts it.
 
 Open:
 

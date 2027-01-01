@@ -1,7 +1,7 @@
 """Start-up order: a client started before its server connects by itself.
 
-Start-Game.bat launches the server and the client at the same moment, and
-players may double-click Start-Client.bat first. The client must keep trying
+`celltide game` launches the server and the client at the same moment, and
+players may start `celltide client` first. The client must keep trying
 the configured server and join once it is up, without anyone clicking
 "connect" in the species lab.
 """

@@ -1,8 +1,8 @@
 @echo off
 setlocal
-rem One click to play alone on this computer: starts the server in its own
-rem window, then the client here; the species lab opens in your browser.
-rem Close both windows (or press Ctrl+C in them) to stop.
+rem Makes .\venv, installs the game into it, then runs the celltide command with
+rem whatever you typed. Double-click to play alone (celltide game);
+rem "Start-Game.bat server" hosts a world, "Start-Game.bat client" joins one.
 rem Settings: server.properties and client.properties next to this file.
 
 set "ROOT=%~dp0"
@@ -24,10 +24,11 @@ if not exist "%PY%" (
         exit /b 1
     )
 )
-"%PY%" -c "import numpy, websockets" >nul 2>&1
+"%PY%" -c "import celltide.server, numpy, websockets" >nul 2>&1
 if errorlevel 1 (
-    echo [start] first run: installing dependencies, this can take a few minutes ...
-    "%PY%" -m pip install -r "%ROOT%\requirements.txt"
+    echo [start] first run: installing the game and its dependencies, this can take a few minutes ...
+    "%PY%" -m pip install -q -r "%ROOT%\requirements.txt"
+    if not errorlevel 1 "%PY%" -m pip install -q --no-deps -e "%ROOT%"
     if errorlevel 1 (
         echo [start] pip install failed.
         pause
@@ -35,7 +36,9 @@ if errorlevel 1 (
     )
 )
 
-echo [start] starting the server in a new window ...
-start "Cell Tide server" "%ROOT%\server\start.bat"
-echo [start] starting the client; the species lab will open in your browser.
-call "%ROOT%\client\start.bat"
+cd /d "%ROOT%"
+if "%~1"=="" (
+    "%PY%" -m celltide game
+) else (
+    "%PY%" -m celltide %*
+)

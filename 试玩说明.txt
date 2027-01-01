@@ -9,38 +9,38 @@
 二、在同一台 Windows 电脑上体验
 
 1. 双击 Start-Game.bat。它会在新窗口里启动服务器，再启动客户端，并自动在浏览器里打开物种实验室 http://localhost:8081/ 。
-2. 也可以分别双击 Start-Server.bat 和 Start-Client.bat；顺序不限，客户端会等服务器准备好再自动连接。服务器的世界观察台是 http://localhost:8080/ 。
+2. 也可以分别在命令行运行 Start-Game.bat server 和 Start-Game.bat client；顺序不限，客户端会等服务器准备好再自动连接。服务器的世界观察台是 http://localhost:8080/ 。
 3. 第一局：镜头会自动对准你的细胞，地图下方的卡片带你走四步；看完后可以在“图例”最下面重看。一个人玩时，开局不久会来一群“原住民（捕食者）”作对手；不想要，就在 server.properties 里写 natives=off。
 4. 两个命令窗口需要保持运行。结束体验时，在两个窗口按 Ctrl+C 或关闭窗口。
 5. 如果你的物种全部死亡，地图下方会出现“重新播种”按钮：可以先调整行为，再在新的位置重新开始。
 
 三、朋友通过局域网加入
 
-1. 其中一位玩家运行 Start-Server.bat。双方都运行 Start-Client.bat。
+1. 其中一位玩家运行 Start-Game.bat server。双方都运行 Start-Game.bat client。
 2. 其他玩家在物种实验室右上角打开“连接与资料”，断开默认的本机连接，把服务器地址改为 ws://服务器局域网IP:8765，再点击“连接”。也可以在游戏目录的 client.properties 里写 server=ws://服务器局域网IP:8765，以后双击就会自动连接。
 3. 需要双方网络可以互通；必要时由服主检查防火墙对 TCP 8765 的访问。不要填写 localhost，它会指向自己的电脑。
 4. 当前原型没有用户认证或加密，建议只在可信网络内试玩；结束时关闭服务器。
 
 三点四、设置文件（端口、世界规则）
 
-1. 第一次双击 Start-Server.bat / Start-Client.bat 时，游戏目录里会自动生成 server.properties 和 client.properties，每一项都有中文说明。
+1. 第一次运行 Start-Game.bat server / client 时，游戏目录里会自动生成 server.properties 和 client.properties，每一项都有中文说明。
 2. 用记事本修改后保存，下次双击就会生效。例如：
    server.properties：server-port=9000、web-port=9001、world-preset=deep-dive、game-speed=fast、world-size=384
    玩法相关：spawn-mode=near（新物种落在离别人约 spawn-distance 格处，容易相遇）、scoreboard=kills（地图右上角的计分板按击败数排名，也可以是 cells、peak、alive 或 off；留空时地图公开的世界按细胞数）
    client.properties：server=ws://192.168.1.5:9000、web-port=9101、name=你的昵称
 3. 想要更复杂的世界：写一个 Python 世界规则文件（可定义 MANIFEST、WORLD_PARAMETERS、on_epoch、on_event，见 docs/world_rules_zh.md），在 server.properties 里填 world-rules=文件名.py。
-4. 只想检查设置是否正确：在命令行运行 Start-Server.bat --check-config。
-5. 命令行参数优先于设置文件，例如 Start-Server.bat --port 9000。
+4. 只想检查设置是否正确：在命令行运行 Start-Game.bat server --check-config。
+5. 命令行参数优先于设置文件，例如 Start-Game.bat server --port 9000。
 6. 旧的 server.properties 里如果写着 tick-ms=3000 而没有 game-speed，世界仍按 3 秒一步运行；删掉这一行或加上 game-speed=normal 即可换成新的默认速度。同样，写着 move-cost=2 的旧文件会继续用这个值；清空“经济参数”一段的值，就使用新的默认世界（128×128、移动费 1）。完整说明见 docs/GAMEPLAY_zh.md。
 
 三点五、0.2 新增：深潜世界
 
-1. 双击 Start-Server-DeepDive.bat 启动"深潜"世界，再双击 Start-Client.bat。
+1. 运行 Start-Game.bat server --world-preset deep-dive 启动"深潜"世界，再运行 Start-Game.bat client。
 2. 深潜世界里，细胞只能通过身体边界感知外部，内部细胞只看得到相连的同伴；食物主要长在一个看不见、绕地图转圈的肥沃区。
 3. 玩家页面 http://localhost:8081/ 的地图只显示你的细胞感知过的地方：亮的是现在看到的，暗的是以前见过的，黑的是从没见过的。
 4. 在服务器本机打开 http://localhost:8080/ 可观察完整地图；远程观察者仍受隐藏地图规则限制。
 5. 可以在物种实验室的“编程 IDE”标签里载入 blob、sensing_forager、stalker 等示例物种。
-6. 直接双击 Start-Server.bat 仍然启动和 0.1.x 相同的经典世界。
+6. 直接运行 Start-Game.bat server 仍然启动和 0.1.x 相同的经典世界。
 
 四、界面和进阶玩法
 

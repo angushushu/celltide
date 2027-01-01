@@ -96,7 +96,7 @@
     <pre id="launchCommand" hidden></pre><button class="btn small" id="copyCommand" type="button" hidden onclick="copyLaunchCommand()">复制启动命令</button>
     <p id="launchHelp" class="hint" hidden>关闭当前服务器后，在安装了 Cell Tide 的 Python 环境中运行上面的命令。自定义规则可以在运行时覆盖这些初始数值。</p>
     <pre id="launchProperties" hidden></pre><button class="btn small" id="copyProperties" type="button" hidden onclick="copyProperties()">复制 server.properties</button>
-    <p id="propertiesHelp" class="hint" hidden>或者把上面的内容保存为游戏目录里的 server.properties，再双击 Start-Server.bat。</p>
+    <p id="propertiesHelp" class="hint" hidden>或者把上面的内容保存为游戏目录里的 server.properties，再运行 celltide server。</p>
     <details class="sub"><summary>进阶：编写世界规则</summary><div class="sub-body">
       <p class="hint" style="margin:0">编辑后下载为 Python 文件，填入上方路径；重启服务器后生效。服务器会执行规则文件，请只使用可信代码。</p>
       <textarea id="worldRuleEditor" spellcheck="false" aria-label="世界规则代码">MANIFEST = {"world": {"width": 128, "height": 128}}
@@ -123,7 +123,7 @@ def on_epoch(summary, tick):
     <summary><span class="panel-title">邀请玩家与服务器设置</span></summary>
     <p class="hint" style="margin-top:0">让玩家打开客户端，输入上方的连接地址。同一台电脑可以使用 <code id="localAddress">ws://localhost:8765</code>；其他设备需要这台服务器的局域网或公网地址和游戏端口。</p>
     <details class="sub"><summary>服主入门与世界规则</summary><div class="sub-body"><p class="hint" style="margin:0">先启动服务端，把游戏地址发给玩家。观察台只观察正在运行的世界；修改“准备下一个世界”后需要生成命令并重启。server.properties 与命令行参数共同配置端口、速度和世界；命令行覆盖配置文件。</p><p class="hint" style="margin:0">均衡、丰饶和挑战提供不同资源条件；深潜世界采用有限感知和隐藏地图。移动、繁殖、进食等代价由服务端裁决，玩家的规则只提交动作。高级服主可使用 --world-rules 指向可信 Python 文件；on_epoch 返回允许的参数更新，on_event 可提出有限世界事件。完整接口见 docs/world_rules_zh.md 和 docs/WORLD_MANIFEST_zh.md。</p></div></details>
-    <details class="sub"><summary>启动方式</summary><div class="sub-body"><pre>server\start.bat --port 8765 --game-speed normal</pre><p class="hint" style="margin:0">高级服主可以使用 --world-rules 选择自己的规则文件。</p></div></details>
+    <details class="sub"><summary>启动方式</summary><div class="sub-body"><pre>celltide server --port 8765 --game-speed normal</pre><p class="hint" style="margin:0">高级服主可以使用 --world-rules 选择自己的规则文件。</p></div></details>
   </details>
   <details class="panel"><summary><span class="panel-title">服务器日志</span></summary><pre id="log" class="logs"></pre></details>
 </div>

@@ -1,5 +1,4 @@
-include requirements.txt LICENSE start-game.sh start-server.sh
-include client/start.bat server/start.bat server/server.sh
+include requirements.txt LICENSE start-game.sh Start-Game.bat
 recursive-include docs *.md
 recursive-include tests *.py *.js *.cjs
 recursive-include shared *.json

@@ -84,7 +84,7 @@ Cell Tide is free and open source. Download the [game as a zip](https://github.c
 - **Windows:** double-click `Start-Game.bat`.
 - **macOS / Linux:** run `./start-game.sh` in a terminal.
 
-To play alone, double-click `Start-Game.bat` on Windows or run `./start-game.sh` on macOS/Linux: it starts the server and the client and opens the [species lab](http://localhost:8081/) in your browser. The camera starts on your cells, short cards on the map walk you through the first game, and a native hunting species soon arrives as an opponent. For multiplayer, the host runs `Start-Server.bat` or `./start-game.sh server` ([world observatory](http://localhost:8080/)) and every player runs `Start-Client.bat` or `./start-game.sh client`. To join another host, enter its WebSocket address under "连接与资料" in the species lab.
+To play alone, double-click `Start-Game.bat` on Windows or run `./start-game.sh` on macOS/Linux: it starts the server and the client and opens the [species lab](http://localhost:8081/) in your browser. The camera starts on your cells, short cards on the map walk you through the first game, and a native hunting species soon arrives as an opponent. For multiplayer, the host runs `Start-Game.bat server`, `./start-game.sh server` or `celltide server` ([world observatory](http://localhost:8080/)) and every player runs `Start-Game.bat client`, `./start-game.sh client` or `celltide client`. To join another host, enter its WebSocket address under "连接与资料" in the species lab.
 
 **Install with pip or npm:**
 
@@ -100,10 +100,10 @@ Both need Python 3.10+; the npm package keeps its own Python environment in `~/.
 
 ```bash
 git clone https://github.com/angushushu/celltide.git && cd celltide
-./start-server.sh
+./start-game.sh service
 ```
 
-This installs what the server needs, registers it as a service that starts with the machine, and prints the address for players. Manage it with `./start-server.sh status`, `logs`, `port 25565` and so on (`./start-server.sh help` lists them all). On a cloud server, also open the game port (TCP 8765 by default) in the provider's firewall. To update, run `git pull` and then `./start-server.sh` again.
+This installs what the server needs, registers it as a service that starts with the machine, and prints the address for players. Manage it with `./start-game.sh service status`, `logs`, `port 25565` and so on (`./start-game.sh service help` lists them all). On a cloud server, also open the game port (TCP 8765 by default) in the provider's firewall. To update, run `git pull` and then `./start-game.sh service` again.
 
 <details>
 <summary>Manual setup</summary>
