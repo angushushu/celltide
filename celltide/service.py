@@ -81,7 +81,7 @@ def valid_port(text: str) -> int:
     return int(text)
 
 
-def render_unit(user: str, folder: Path, python: str, props: Path) -> str:
+def render_unit(user: str, folder: Path | str, python: str, props: Path | str) -> str:
     return f"""[Unit]
 Description=Cell Tide server
 After=network-online.target

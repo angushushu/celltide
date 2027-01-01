@@ -44,8 +44,8 @@ def test_ports_must_be_real_ports():
 
 
 def test_the_unit_runs_celltide_from_this_folder():
-    unit = service.render_unit("alice", Path("/srv/my world"), "/srv/my world/venv/bin/python",
-                               Path("/srv/my world/server.properties"))
+    unit = service.render_unit("alice", "/srv/my world", "/srv/my world/venv/bin/python",
+                               "/srv/my world/server.properties")
     assert "User=alice\nWorkingDirectory=/srv/my world\n" in unit
     assert 'ExecStart="/srv/my world/venv/bin/python" -m celltide server --config "/srv/my world/server.properties"' in unit
     assert "Restart=on-failure" in unit and "WantedBy=multi-user.target" in unit
