@@ -5,7 +5,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from shared.output import print_any_text  # noqa: E402
 from celltide import service  # noqa: E402
+
+print_any_text()
 
 
 def fails(call, *arguments, expect: str) -> None:

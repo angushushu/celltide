@@ -12,7 +12,10 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from shared.output import print_any_text  # noqa: E402
 import celltide.__main__ as cli  # noqa: E402
+
+print_any_text()
 
 
 def play(fake: str, client) -> list:

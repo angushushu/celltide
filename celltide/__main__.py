@@ -111,6 +111,7 @@ def game(given: list[str]) -> None:
     import subprocess
     import time
 
+    print_any_text()
     end = given.index("--agent") if "--agent" in given else len(given)
     if any(arg in ("-h", "--help") for arg in given[:end]):
         print(GAME_USAGE)
