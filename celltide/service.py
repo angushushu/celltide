@@ -81,7 +81,17 @@ def valid_port(text: str) -> int:
     return int(text)
 
 
+def _systemd_escape(value: Path | str, *, quote: bool = False) -> str:
+    text = str(value).replace("%", "%%")
+    if quote:
+        text = text.replace("\\", "\\\\").replace('"', '\\"')
+    return text
+
+
 def render_unit(user: str, folder: Path | str, python: str, props: Path | str) -> str:
+    wd = _systemd_escape(folder)
+    py = _systemd_escape(python, quote=True)
+    cfg = _systemd_escape(props, quote=True)
     return f"""[Unit]
 Description=Cell Tide server
 After=network-online.target
@@ -89,8 +99,8 @@ Wants=network-online.target
 
 [Service]
 User={user}
-WorkingDirectory={folder}
-ExecStart="{python}" -m celltide server --config "{props}"
+WorkingDirectory={wd}
+ExecStart="{py}" -m celltide server --config "{cfg}"
 Restart=on-failure
 RestartSec=5
 
@@ -133,9 +143,42 @@ class Service:
         if result.returncode:
             raise ServiceError((result.stderr or "设置检查没有通过").strip())
 
+    def _chown_if_sudo(self, path: Path) -> None:
+        sudo_user = os.environ.get("SUDO_USER")
+        if sudo_user and hasattr(os, "geteuid") and os.geteuid() == 0 and path.exists():
+            try:
+                shutil.chown(path, user=sudo_user, group=sudo_user)
+            except (LookupError, OSError):
+                try:
+                    shutil.chown(path, user=sudo_user)
+                except (LookupError, OSError):
+                    pass
+
     def ensure_props(self) -> None:
         if not self.props.is_file():
             self.check_config(quiet=True)
+            self._chown_if_sudo(self.props)
+
+    def _apply_ports_and_check(self, port: int, web: int, *, quiet: bool = False) -> None:
+        had_file = self.props.is_file()
+        backup = self.props.read_text(encoding="utf-8") if had_file else None
+        try:
+            self.ensure_props()
+            if port:
+                set_setting(self.props, "server-port", str(port))
+            if web:
+                set_setting(self.props, "web-port", str(web))
+            self._chown_if_sudo(self.props)
+            if not quiet and setting(self.props, "server-ip") == "127.0.0.1":
+                say("注意：server-ip=127.0.0.1 只允许本机连接，开外网服请改成 0.0.0.0")
+            self.check_config(quiet=quiet)
+        except BaseException:
+            if backup is not None:
+                self.props.write_text(backup, encoding="utf-8")
+                self._chown_if_sudo(self.props)
+            elif not had_file and self.props.is_file():
+                self.props.unlink(missing_ok=True)
+            raise
 
     # -- firewall and systemd
     def open_ports(self, *ports: int) -> None:
@@ -178,14 +221,7 @@ class Service:
     def install(self, args: list[str]) -> None:
         port, web = parse_ports(args)
         self.refuse_old_service()
-        self.ensure_props()
-        if port:
-            set_setting(self.props, "server-port", str(port))
-        if web:
-            set_setting(self.props, "web-port", str(web))
-        if setting(self.props, "server-ip") == "127.0.0.1":
-            say("注意：server-ip=127.0.0.1 只允许本机连接，开外网服请改成 0.0.0.0")
-        self.check_config()
+        self._apply_ports_and_check(port, web, quiet=False)
         self.open_ports(game_port(self.props), web_port(self.props))
         if not has_systemd():
             say(f"这台机器没有 systemd，无法注册服务。用 {SELF} run 在前台运行（可配合 tmux 或 screen）。")
@@ -217,7 +253,12 @@ class Service:
             self.install(args)
         else:
             say("这台机器不能注册服务，直接在前台运行（Ctrl+C 停止）。")
-            self.run(args)
+            forwarded = [
+                "--http-port" if a == "--web-port"
+                else ("--http-port=" + a.split("=", 1)[1] if a.startswith("--web-port=") else a)
+                for a in args
+            ]
+            self.run(forwarded)
 
     def port(self, args: list[str]) -> None:
         usage = f"用法：{SELF} port <游戏端口> [--web-port <网页端口>]"
@@ -229,11 +270,7 @@ class Service:
             if args[1] != "--web-port" or len(args) != 3:
                 raise ServiceError(usage)
             web = valid_port(args[2])
-        self.ensure_props()
-        set_setting(self.props, "server-port", str(port))
-        if web:
-            set_setting(self.props, "web-port", str(web))
-        self.check_config(quiet=True)
+        self._apply_ports_and_check(port, web, quiet=True)
         self.open_ports(port, *([web] if web else []))
         say(f"游戏端口已改为 {port}" + (f"，网页端口 {web}" if web else ""))
         if has_systemd() and self.unit.is_file():

@@ -14,7 +14,7 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 VENV="$ROOT/venv"
 say() { printf '[start] %s\n' "$*"; }
 
-case "${1:-}" in -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+case "${1:-}" in -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 
 if [ -x "$VENV/bin/python" ]; then PY="$VENV/bin/python"; else PY="$VENV/Scripts/python.exe"; fi
 
@@ -33,9 +33,9 @@ if [ ! -x "$PY" ]; then
     BASE=$(find_python) || { say "Python 3.10+ not found. Install it (on Debian/Ubuntu: sudo apt install python3 python3-venv) and run again."; exit 1; }
     say "first run: creating venv at $VENV ..."
     "$BASE" -m venv "$VENV" || { say "venv creation failed (on Debian/Ubuntu: sudo apt install python3-venv)."; exit 1; }
-    PY="$VENV/bin/python"
+    if [ -x "$VENV/bin/python" ]; then PY="$VENV/bin/python"; else PY="$VENV/Scripts/python.exe"; fi
 fi
-if ! "$PY" -c 'import celltide.server, numpy, websockets' >/dev/null 2>&1; then
+if ! "$PY" -I -c 'import celltide.server, numpy, websockets' >/dev/null 2>&1; then
     say "first run: installing the game and its dependencies, this can take a few minutes ..."
     if [ "${1:-}" = service ]; then PIP_INDEX_URL="${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}"; export PIP_INDEX_URL; fi
     "$PY" -m pip install -q -r "$ROOT/requirements.txt" && "$PY" -m pip install -q --no-deps -e "$ROOT" ||

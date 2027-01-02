@@ -95,6 +95,7 @@ class GameServer:
                                        objective=objective if objective in OBJECTIVE_FIELDS else "cells",
                                        title=self.world_config.get("scoreboard_title"))
         self.log_lines = []
+        self.mirror_lock = threading.RLock()
         self.loop = None
         self.connections = set()   # every open websocket, players and spectators
         self.stop_requested = False
@@ -113,46 +114,50 @@ class GameServer:
 
     # -- world mirror ------------------------------------------------------
     def apply_snapshot(self, arrays_dict):
-        self.world = WorldArrays.from_dict(
-            arrays_dict, arrays_dict["owner"].shape[1], arrays_dict["owner"].shape[0])
-        self.world_tick = 0
+        with self.mirror_lock:
+            self.world = WorldArrays.from_dict(
+                arrays_dict, arrays_dict["owner"].shape[1], arrays_dict["owner"].shape[0])
+            self.world_tick = 0
 
     def apply_delta_to_mirror(self, delta):
-        if self.world is None:
-            return
-        apply_delta(self.world, delta["changes"])
-        for field, value in delta.get("environment", {}).items():
-            setattr(self.world, field, value.copy())
-        self.world_tick = delta["tick"]
-        self.organism_stats.update(delta.get("organism_updates", {}))
-        for key in delta.get("organism_removed", []):
-            self.organism_stats.pop(key, None)
+        with self.mirror_lock:
+            if self.world is None:
+                return
+            apply_delta(self.world, delta["changes"])
+            for field, value in delta.get("environment", {}).items():
+                setattr(self.world, field, value.copy())
+            self.world_tick = delta["tick"]
+            self.organism_stats.update(delta.get("organism_updates", {}))
+            for key in delta.get("organism_removed", []):
+                self.organism_stats.pop(key, None)
 
     def snapshot_payload(self):
-        if self.world is None:
-            return None
-        return {
-            "tick": self.world_tick,
-            "arrays": {f: array_to_b64(getattr(self.world, f))
-                       for f in ("owner", "species", "cell_type", "state",
-                                 "energy", "env_temp", "env_food", "env_biome", "env_material", "blocks", "bonds", "organism", "fauna")},
-            "organisms": self.organism_stats,
-        }
+        with self.mirror_lock:
+            if self.world is None:
+                return None
+            return {
+                "tick": self.world_tick,
+                "arrays": {f: array_to_b64(getattr(self.world, f))
+                           for f in ("owner", "species", "cell_type", "state",
+                                     "energy", "env_temp", "env_food", "env_biome", "env_material", "blocks", "bonds", "organism", "fauna")},
+                "organisms": dict(self.organism_stats),
+            }
 
     def players_summary(self):
         out = []
-        if self.world is None:
-            return out
-        for pid, info in list(self.players.items()):
-            mask = self.world.owner == pid
-            public = self.map_public
-            out.append({
-                "player_id": pid,
-                "name": info["name"],
-                "color": info.get("color", default_color(pid)),
-                "cells": int(mask.sum()) if public else None,
-                "energy": (int(self.world.energy[mask].sum()) if mask.any() else 0) if public else None,
-            })
+        with self.mirror_lock:
+            if self.world is None:
+                return out
+            for pid, info in list(self.players.items()):
+                mask = self.world.owner == pid
+                public = self.map_public
+                out.append({
+                    "player_id": pid,
+                    "name": info["name"],
+                    "color": info.get("color", default_color(pid)),
+                    "cells": int(mask.sum()) if public else None,
+                    "energy": (int(self.world.energy[mask].sum()) if mask.any() else 0) if public else None,
+                })
         return out
 
     # -- websocket handlers --------------------------------------------------
@@ -344,7 +349,7 @@ class GameServer:
         try:
             if info["sense"] is None:
                 raise ProtocolError("没有商定紧凑格式")
-            tick, rows = info["sense"].read_answer(raw)
+            tick, rows, cells = info["sense"].read_answer_with_cells(raw)
         except StaleAnswer:
             await ws.send(encode_msg("error", code="bad_tick", message=LATE_ANSWER))
             return
@@ -356,7 +361,7 @@ class GameServer:
             return
         info["last_intent_tick"] = tick
         if not self.legacy:
-            rows = intentions_to_v2(rows, {"cells": info["sense"].cells})
+            rows = intentions_to_v2(rows, {"cells": cells})
         self.cmd_queue.put(("intentions", pid, tick, rows))
 
     async def world_arrives(self):
@@ -652,34 +657,41 @@ class GameServer:
                     try:
                         params = parse_qs(urlsplit(self.path).query)
                         x, y = int(params["x"][0]), int(params["y"][0])
-                        world = server.world
-                        if world is None or not (0 <= x < world.w and 0 <= y < world.h):
-                            raise ValueError("坐标无效")
-                        oid = int(world.organism[y, x])
-                        organism = server.organism_stats.get(str(oid)) if oid else None
-                        if organism:
-                            mask = world.organism == oid
-                            organism = {**organism, "cells": int(mask.sum()), "energy": int(world.energy[mask].sum()),
-                                        "owner_name": server.players.get(organism["owner"], {}).get("name", f"#{organism['owner']}")}
+                        with server.mirror_lock:
+                            world = server.world
+                            if world is None or not (0 <= x < world.w and 0 <= y < world.h):
+                                raise ValueError("坐标无效")
+                            oid = int(world.organism[y, x])
+                            organism = server.organism_stats.get(str(oid)) if oid else None
+                            if organism:
+                                mask = world.organism == oid
+                                organism = {**organism, "cells": int(mask.sum()), "energy": int(world.energy[mask].sum()),
+                                            "owner_name": server.players.get(organism["owner"], {}).get("name", f"#{organism['owner']}")}
                         self._send(200, json.dumps({"organism": organism}), "application/json")
                     except (KeyError, ValueError, IndexError):
                         self._send(400, json.dumps({"error": "坐标无效"}), "application/json")
                 elif self.path == "/api/players":
+                    with server.mirror_lock:
+                        tick = server.world_tick
+                        players = server.players_summary()
+                        totals = dict(server.totals) if server.map_public else None
+                        world_ready = server.world is not None
+                        log_tail = list(server.log_lines[-40:])
                     self._send(200, json.dumps({
-                        "tick": server.world_tick,
-                        "players": server.players_summary(),
+                        "tick": tick,
+                        "players": players,
                         "map_visibility": "full" if server.map_public else "none",
                         "version": __version__,
-                        "totals": server.totals if server.map_public else None,
+                        "totals": totals,
                         "mean_temp": server.latest_summary.get("mean_temp"),
                         "constraints": server.latest_summary.get("constraints", {}),
                         "game_port": server.port,
                         "http_port": server.http_port,
                         "settings": server.public_settings(),
                         "leaderboard": server.leaderboard_payload(),
-                        "world_ready": server.world is not None,
+                        "world_ready": world_ready,
                         "sim_alive": server.sim_proc.is_alive() if server.sim_proc is not None else True,
-                        "log": server.log_lines[-40:],
+                        "log": log_tail,
                     }), "application/json")
                 else:
                     self._send(404, "not found", "text/plain")
@@ -714,16 +726,24 @@ class GameServer:
         self.loop = asyncio.get_running_loop()
         if self.stop_requested:    # asked before there was a loop to tell
             return
-        self.start_http()
-        asyncio.create_task(self.sim_event_pump())
+        httpd = self.start_http()
+        tasks = [asyncio.create_task(self.sim_event_pump())]
         if self.sim_proc is not None:
-            asyncio.create_task(self.watchdog())
+            tasks.append(asyncio.create_task(self.watchdog()))
         if self.world_config.get("natives") == "solo":
             self.natives = asyncio.create_task(Natives(self).run())   # kept: tasks are weakly referenced
-        ws_server = await serve(self.handler, self.host, self.port,
-                                max_size=32 * 1024 * 1024)  # full snapshots are ~2MB
+            tasks.append(self.natives)
+        ws_server = None
         try:
+            ws_server = await serve(self.handler, self.host, self.port,
+                                    max_size=32 * 1024 * 1024)  # full snapshots are ~2MB
             self.log(f"game server listening on ws://{self.host}:{self.port}")
             await self.stopping.wait()
         finally:
-            await self.close_websockets(ws_server)
+            if ws_server is not None:
+                await self.close_websockets(ws_server)
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            httpd.shutdown()
+            httpd.server_close()

@@ -134,6 +134,14 @@ def main():
                            headers={"Host": "localhost:8081", "Origin": "https://example.com"},
                            expected_status=403)
         assert not rejected["ok"] and state.controller_type == "未设置"
+        rebinding = request("/api/rules", {"source": "raise SystemExit(1)"},
+                            headers={"Host": "attacker.example:8081", "Origin": "http://attacker.example:8081"},
+                            expected_status=403)
+        assert not rebinding["ok"] and state.controller_type == "未设置"
+        rebinding_get = request("/api/state",
+                                headers={"Host": "attacker.example:8081"},
+                                expected_status=403)
+        assert not rebinding_get["ok"]
         assert request("/api/profile", {"name": "新玩家", "color": "#112233"})["ok"]
         assert state.player_name == "新玩家" and state.player_color == "#112233"
         state.connected = True

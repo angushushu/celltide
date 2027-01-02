@@ -96,12 +96,16 @@ class MacroRunner:
     def _start(self) -> None:
         parent, child = self.context.Pipe()
         process = self.context.Process(target=serve_macros, args=(child,), daemon=True)
-        process.start()
-        child.close()
-        if not parent.poll(START_TIMEOUT):
+        try:
+            process.start()
+            child.close()
+            if not parent.poll(START_TIMEOUT):
+                raise TimeoutError("宏进程启动超时")
+            parent.recv()
+        except BaseException:
+            child.close()
             RuleExecutor._stop(process, parent)
-            raise TimeoutError("宏进程启动超时")
-        parent.recv()
+            raise
         self.process, self.connection, self.loaded = process, parent, set()
 
     def ensure(self) -> None:
@@ -132,9 +136,10 @@ class MacroRunner:
             except (TimeoutError, EOFError, BrokenPipeError, OSError):
                 self._stop()
                 raise
-            self.loaded = needed
             if not ok:
+                self._stop()
                 raise ValueError(reply)
+            self.loaded = needed
             return reply
 
     def close(self) -> None:

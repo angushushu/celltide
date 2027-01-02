@@ -186,14 +186,28 @@ class ConsoleServer:
                     return {}
                 return json.loads(self.rfile.read(n).decode("utf-8"))
 
+            def _valid_host(self):
+                headers = getattr(self, "headers", None)
+                host = headers.get("Host") if headers else None
+                if not host:
+                    return True
+                return host.lower() in (
+                    f"127.0.0.1:{srv.port}",
+                    f"localhost:{srv.port}",
+                    f"[::1]:{srv.port}",
+                )
+
             def _authorized(self):
                 if srv.mobile_token is None:
+                    if not self._valid_host():
+                        self._send(403, json.dumps({'ok': False, 'error': '来源不允许'}))
+                        return False
                     return True
                 if (self.headers.get('Host') == f'127.0.0.1:{srv.port}'
                         and f'celltide_session={srv.mobile_token}' in
                         [item.strip() for item in self.headers.get('Cookie', '').split(';')]):
                     return True
-                self._send(403, json.dumps({'error': '来源不允许'}))
+                self._send(403, json.dumps({'ok': False, 'error': '来源不允许'}))
                 return False
 
             def do_GET(self):
@@ -276,7 +290,7 @@ class ConsoleServer:
                     return
                 origin = self.headers.get("Origin")
                 host = self.headers.get("Host")
-                if origin and (not host or origin != "http://" + host):
+                if origin and (not host or not self._valid_host() or origin.lower() != "http://" + host.lower()):
                     self._send(403, json.dumps({"ok": False, "error": "来源不允许"}))
                     return
                 try:

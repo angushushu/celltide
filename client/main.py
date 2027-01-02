@@ -168,6 +168,9 @@ def main():
     try:
         asyncio.run(runner())
     finally:
+        if console.httpd is not None:
+            console.httpd.shutdown()
+            console.httpd.server_close()
         executor.close()
         state.orders.close()
 

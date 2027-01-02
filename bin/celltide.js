@@ -44,13 +44,33 @@ function runSetup(command) {
   return spawnSync(command[0], command.slice(1), {stdio: ['ignore', 2, 2]}).status === 0;
 }
 
+/* Register the npm package root in the venv via a .pth file so child processes
+ * (`python -m celltide server` from `celltide game` / `celltide service`) can import celltide. */
+function linkPackage(venv, packageRoot) {
+  const candidates = [path.join(venv, 'Lib', 'site-packages')];
+  const libDir = path.join(venv, 'lib');
+  if (fs.existsSync(libDir)) {
+    for (const entry of fs.readdirSync(libDir)) {
+      if (entry.startsWith('python')) candidates.push(path.join(libDir, entry, 'site-packages'));
+    }
+  }
+  for (const site of candidates) {
+    if (fs.existsSync(site)) {
+      fs.writeFileSync(path.join(site, 'celltide.pth'), `${packageRoot}\n`, 'utf8');
+      return true;
+    }
+  }
+  return false;
+}
+
 /* The environment's Python, making or updating the environment first if needed. */
-function prepare({folder, python, requirements, run = runSetup, say}) {
+function prepare({folder, python, requirements, run = runSetup, say, packageRoot = ROOT}) {
   const venv = path.join(folder, 'venv');
   const interpreter = venvPython(venv);
   const stamp = path.join(venv, 'celltide-requirements');
   const wanted = crypto.createHash('sha256').update(requirements).digest('hex');
   if (fs.existsSync(interpreter) && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === wanted) {
+    linkPackage(venv, packageRoot);
     return interpreter;
   }
   if (!fs.existsSync(interpreter)) {
@@ -68,6 +88,7 @@ function prepare({folder, python, requirements, run = runSetup, say}) {
   if (!run([interpreter, '-m', 'pip', 'install', '--disable-pip-version-check', '-r', list])) {
     throw new Error('依赖安装失败。检查网络，或设置 PIP_INDEX_URL 换一个 pip 源后再试。');
   }
+  linkPackage(venv, packageRoot);
   fs.writeFileSync(stamp, wanted);
   return interpreter;
 }
@@ -107,5 +128,5 @@ function main(args) {
   play(interpreter, args);
 }
 
-module.exports = {findPython, home, prepare, venvPython};
+module.exports = {findPython, home, linkPackage, prepare, venvPython};
 if (require.main === module) main(process.argv.slice(2));

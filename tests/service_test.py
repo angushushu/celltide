@@ -49,6 +49,25 @@ def test_the_unit_runs_celltide_from_this_folder():
     assert "User=alice\nWorkingDirectory=/srv/my world\n" in unit
     assert 'ExecStart="/srv/my world/venv/bin/python" -m celltide server --config "/srv/my world/server.properties"' in unit
     assert "Restart=on-failure" in unit and "WantedBy=multi-user.target" in unit
+    escaped = service.render_unit("alice", "/srv/100%dir", '/srv/py"1', "/srv/100%dir/server.properties")
+    assert "WorkingDirectory=/srv/100%%dir\n" in escaped
+    assert r'ExecStart="/srv/py\"1" -m celltide server --config "/srv/100%%dir/server.properties"' in escaped
+
+
+def test_up_fallback_translates_web_port_and_failed_port_rolls_back():
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as folder:
+        found = service.Service(Path(folder))
+        ran = []
+        with patch.object(service, "has_systemd", return_value=False), \
+                patch.object(found, "run", lambda args: ran.append(args)):
+            found.up(["--port", "9000", "--web-port", "9001"])
+        assert ran == [["--port", "9000", "--http-port", "9001"]], ran
+
+        found.props.write_text("server-port=8765\nweb-port=8080\n", encoding="utf-8")
+        with patch.object(found, "check_config", side_effect=service.ServiceError("端口冲突")):
+            fails(found.port, ["8080"], expect="端口冲突")
+        assert found.props.read_text(encoding="utf-8") == "server-port=8765\nweb-port=8080\n"
 
 
 def test_the_server_is_started_with_this_python_and_the_folders_settings():

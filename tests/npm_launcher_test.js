@@ -35,6 +35,8 @@ try {
       const made = launcher.venvPython(command[command.length - 1]);
       fs.mkdirSync(path.dirname(made), {recursive: true});
       fs.writeFileSync(made, '');
+      const site = path.join(command[command.length - 1], 'lib', 'python3.12', 'site-packages');
+      fs.mkdirSync(site, {recursive: true});
     }
     return !(fail && command.includes('pip'));
   };
@@ -44,6 +46,8 @@ try {
   fail = false;
   const python = launcher.prepare(options);
   assert.ok(python.startsWith(folder), python);
+  const pth = path.join(folder, 'venv', 'lib', 'python3.12', 'site-packages', 'celltide.pth');
+  assert.strictEqual(fs.readFileSync(pth, 'utf8').trim(), root, 'celltide.pth should point to package root');
   const done = calls.length;
   assert.strictEqual(launcher.prepare(options), python);
   assert.strictEqual(calls.length, done, 'prepared twice');

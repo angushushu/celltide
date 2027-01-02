@@ -34,7 +34,19 @@ def play(fake: str, client) -> list:
     return started
 
 
+def test_game_args_and_help() -> None:
+    s_args, c_args = cli.split_game_args(["--port", "9000", "--world-preset", "lush", "--no-browser", "--name", "bot"])
+    assert s_args == ["--port", "9000", "--world-preset", "lush"], s_args
+    assert c_args == ["--server", "ws://127.0.0.1:9000", "--no-browser", "--name", "bot"], c_args
+    s_args, c_args = cli.split_game_args(["--port=9001", "--server", "ws://other:9001", "--agent", "foo", "--port", "1"])
+    assert s_args == ["--port=9001"], s_args
+    assert c_args == ["--server", "ws://other:9001", "--agent", "foo", "--port", "1"], c_args
+    with patch.object(subprocess, "Popen", side_effect=AssertionError("help should not start server")):
+        cli.game(["--help"])
+
+
 def main() -> None:
+    test_game_args_and_help()
     if sys.platform == "win32":
         print("GAME TEST SKIPPED (the stand-in for Python is a shell script)")
         return

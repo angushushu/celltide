@@ -437,8 +437,8 @@ class SenseSender:
         self._memory = memory
         return _HEAD.pack(OBSERVATION, memory.number) + _CHECK.pack(check) + io.finish()
 
-    def read_answer(self, message: bytes) -> tuple[int, np.ndarray]:
-        """(tick, INTENTION_DTYPE rows) from an answer to the last observation."""
+    def read_answer_with_cells(self, message: bytes) -> tuple[int, np.ndarray, list]:
+        """(tick, INTENTION_DTYPE rows, cells snapshot) from an answer to the last observation."""
         if not _HEAD.size < len(message) <= MAX_ANSWER_BYTES:
             raise ProtocolError("invalid answer")
         kind, number = _HEAD.unpack_from(message)
@@ -450,7 +450,12 @@ class SenseSender:
         io = Decoder(message[_HEAD.size:])
         rows = _code_answer(io, memory.cells, None)
         io.finish()
-        return memory.tick, rows
+        return memory.tick, rows, memory.cells
+
+    def read_answer(self, message: bytes) -> tuple[int, np.ndarray]:
+        """(tick, INTENTION_DTYPE rows) from an answer to the last observation."""
+        tick, rows, _ = self.read_answer_with_cells(message)
+        return tick, rows
 
 
 class SenseReceiver:

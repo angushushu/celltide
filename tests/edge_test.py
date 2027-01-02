@@ -9,6 +9,7 @@ Usage: python tests/edge_test.py
 import asyncio
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -20,7 +21,15 @@ from shared.output import print_any_text
 
 print_any_text()
 PY = sys.executable
-WS, HTTP = 18820, 18120
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+WS, HTTP, CLIENT_HTTP = free_port(), free_port(), free_port()
 
 
 def get(url):
@@ -65,11 +74,11 @@ def main():
         # start a console client (default grazer)
         client = subprocess.Popen(
             [PY, "-m", "client.main", "--server", f"ws://127.0.0.1:{WS}",
-             "--name", "edge1", "--http-port", "18121"],
+             "--name", "edge1", "--http-port", str(CLIENT_HTTP)],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        wait_http("http://127.0.0.1:18121/")
+        wait_http(f"http://127.0.0.1:{CLIENT_HTTP}/")
         time.sleep(4)
-        st = get("http://127.0.0.1:18121/api/state")
+        st = get(f"http://127.0.0.1:{CLIENT_HTTP}/api/state")
         assert st["connected"] and st["player_id"], f"console did not connect: {st}"
         pid1 = st["player_id"]
         print(f"console connected as player {pid1}, cells: "
@@ -77,11 +86,11 @@ def main():
 
         # 1. bad rules
         bad = "def decide(:\n  broken!!!\n"
-        res = post("http://127.0.0.1:18121/api/rules", {"source": bad})
+        res = post(f"http://127.0.0.1:{CLIENT_HTTP}/api/rules", {"source": bad})
         assert not res["ok"], f"bad rules should fail: {res}"
         print(f"1. bad rules rejected with error: {res['error'][:80]}")
         time.sleep(3)
-        st = get("http://127.0.0.1:18121/api/state")
+        st = get(f"http://127.0.0.1:{CLIENT_HTTP}/api/state")
         assert st["connected"], "client died after bad rules"
         print("   client still connected after bad rules: OK")
 
@@ -90,24 +99,24 @@ def main():
                 "def decide(cells, neighborhood, env, constraints, tick):\n"
                 "    time.sleep(5)\n"
                 "    return np.empty((0, 7), np.int32)\n")
-        res = post("http://127.0.0.1:18121/api/rules", {"source": slow})
+        res = post(f"http://127.0.0.1:{CLIENT_HTTP}/api/rules", {"source": slow})
         assert res["ok"], f"slow rules should load: {res}"
         time.sleep(4)
-        st = get("http://127.0.0.1:18121/api/state")
+        st = get(f"http://127.0.0.1:{CLIENT_HTTP}/api/state")
         assert st["connected"], "client died after slow rules"
         assert st["last_exec_error"] and "超时" in st["last_exec_error"], \
             f"timeout not surfaced: {st['last_exec_error']}"
         print(f"2. slow rules timed out, surfaced as: {st['last_exec_error']}")
         # restore good rules so the client plays again
-        grazer = get("http://127.0.0.1:18121/api/species?name=grazer")["source"]
-        res = post("http://127.0.0.1:18121/api/rules", {"source": grazer})
+        grazer = get(f"http://127.0.0.1:{CLIENT_HTTP}/api/species?name=grazer")["source"]
+        res = post(f"http://127.0.0.1:{CLIENT_HTTP}/api/rules", {"source": grazer})
         assert res["ok"]
         # the slow thread keeps its 5s sleep; allow time for the pool
         # to drain (one 2s timeout) and a good run to clear the error
         recovered = False
         for _ in range(10):
             time.sleep(1)
-            st = get("http://127.0.0.1:18121/api/state")
+            st = get(f"http://127.0.0.1:{CLIENT_HTTP}/api/state")
             if not st["last_exec_error"]:
                 recovered = True
                 break
@@ -127,11 +136,11 @@ def main():
         print(f"3. after disconnect, player {pid1} cells = 0: OK")
         client = subprocess.Popen(
             [PY, "-m", "client.main", "--server", f"ws://127.0.0.1:{WS}",
-             "--name", "edge1", "--http-port", "18121"],
+             "--name", "edge1", "--http-port", str(CLIENT_HTTP)],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        wait_http("http://127.0.0.1:18121/")
+        wait_http(f"http://127.0.0.1:{CLIENT_HTTP}/")
         time.sleep(4)
-        st = get("http://127.0.0.1:18121/api/state")
+        st = get(f"http://127.0.0.1:{CLIENT_HTTP}/api/state")
         assert st["connected"] and st["player_id"] != pid1, \
             f"reconnect should get a new id: {st}"
         print(f"   reconnected as new player {st['player_id']} with fresh cells: OK")
